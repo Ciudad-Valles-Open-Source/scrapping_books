@@ -1,0 +1,86 @@
+defmodule ScrappingBooks.Converter do
+  @moduledoc """
+  Convierte una lista de contenidos SVG a un PDF multi-página usando ChromicPDF.
+  Embebe todos los SVGs en un solo HTML con saltos de página CSS para evitar
+  la dependencia de Ghostscript.
+  """
+
+  def to_pdf(svg_contents, output_path) do
+    total = length(svg_contents)
+    IO.puts("  Convirtiendo #{total} página(s) a PDF...")
+
+    html = build_html(svg_contents)
+
+    pdf_options = [
+      output: output_path,
+      print_to_pdf: %{
+        preferCSSPageSize: true,
+        marginTop: 0,
+        marginBottom: 0,
+        marginLeft: 0,
+        marginRight: 0
+      }
+    ]
+
+    case ChromicPDF.print_to_pdf({:html, html}, pdf_options) do
+      :ok ->
+        {:ok, output_path}
+
+      {:ok, _blob} ->
+        {:ok, output_path}
+
+      {:error, reason} ->
+        {:error, "Error al generar PDF: #{inspect(reason)}"}
+    end
+  end
+
+  defp build_html(svg_contents) do
+    pages_html =
+      svg_contents
+      |> Enum.with_index()
+      |> Enum.map(fn {{_page_num, svg}, index} ->
+        last? = index == length(svg_contents) - 1
+        break = if last?, do: "", else: "page-break-after: always;"
+
+        """
+        <div class="page" style="#{break}">
+        #{svg}
+        </div>
+        """
+      end)
+      |> Enum.join("\n")
+
+    """
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <style>
+        @page { margin: 0; size: auto; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body {
+          width: 100%;
+          height: 100%;
+        }
+        .page {
+          width: 100vw;
+          height: 100vh;
+          overflow: hidden;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+        }
+        .page svg {
+          width: 100%;
+          height: 100%;
+          display: block;
+        }
+      </style>
+    </head>
+    <body>
+    #{pages_html}
+    </body>
+    </html>
+    """
+  end
+end

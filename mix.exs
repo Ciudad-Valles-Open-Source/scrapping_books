@@ -4,7 +4,7 @@ defmodule ScrappingBooks.MixProject do
   def project do
     [
       app: :scrapping_books,
-      version: "0.1.0",
+      version: "0.1.1",
       elixir: "~> 1.19",
       start_permanent: Mix.env() == :prod,
       deps: deps(),
@@ -23,7 +23,9 @@ defmodule ScrappingBooks.MixProject do
   defp deps do
     [
       {:req, "~> 0.5"},
-      {:chromic_pdf, "~> 1.17"}
+      {:chromic_pdf, "~> 1.17"},
+      {:floki, "~> 0.37"},
+      {:jason, "~> 1.4"}
     ]
   end
 end

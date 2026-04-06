@@ -24,6 +24,7 @@ scrapping_books-*.tar
 
 # Compiled escript binary.
 /scrapping_books
+/scrapping_books.bat
 
 # Generated PDF files.
 *.pdf

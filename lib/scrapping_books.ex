@@ -3,12 +3,20 @@ defmodule ScrappingBooks do
   Descarga páginas SVG de un URL y las convierte en un PDF multi-página.
   """
 
-  def output_path(output_name) do
-    Path.expand("#{output_name}.pdf", File.cwd!())
+  @default_output_dir "tmp/pdfs"
+
+  def output_path(output_name, opts \\ []) do
+    case Keyword.get(opts, :output_dir) do
+      nil -> Path.expand("#{output_name}.pdf", File.cwd!())
+      dir -> Path.expand("#{output_name}.pdf", Path.join(File.cwd!(), dir))
+    end
   end
 
-  def run(base_url, start_page, end_page, output_name, download_opts \\ []) do
-    output_path = output_path(output_name)
+  def default_output_dir, do: @default_output_dir
+
+  def run(base_url, start_page, end_page, output_name, opts \\ []) do
+    download_opts = Keyword.take(opts, [:suffix_page, :ext_page])
+    output_path = output_path(output_name, opts)
     File.mkdir_p!(Path.dirname(output_path))
 
     {:ok, _pid} = ChromicPDF.start_link(chromic_pdf_opts())

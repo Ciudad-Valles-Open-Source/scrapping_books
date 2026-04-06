@@ -38,17 +38,16 @@ defmodule ScrappingBooks.Converter do
     pages_html =
       svg_contents
       |> Enum.with_index()
-      |> Enum.map(fn {{_page_num, svg}, index} ->
+      |> Enum.map_join("\n", fn {{_page_num, content}, index} ->
         last? = index == length(svg_contents) - 1
         break = if last?, do: "", else: "page-break-after: always;"
 
         """
         <div class="page" style="#{break}">
-        #{svg}
+        #{embed_page_content(content)}
         </div>
         """
       end)
-      |> Enum.join("\n")
 
     """
     <!DOCTYPE html>
@@ -75,6 +74,12 @@ defmodule ScrappingBooks.Converter do
           height: 100%;
           display: block;
         }
+        .page img {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          display: block;
+        }
       </style>
     </head>
     <body>
@@ -82,5 +87,15 @@ defmodule ScrappingBooks.Converter do
     </body>
     </html>
     """
+  end
+
+  # Decide cómo embeber el contenido de la página:
+  # - SVG (empieza con "<"): se inserta inline como texto XML.
+  # - Binario (JPG, PNG, etc.): se convierte a data URI base64.
+  defp embed_page_content(<<"<", _::binary>> = svg), do: svg
+
+  defp embed_page_content(binary) do
+    b64 = Base.encode64(binary)
+    ~s|<img src="data:image/jpeg;base64,#{b64}">|
   end
 end
